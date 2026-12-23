@@ -26,6 +26,26 @@ class Regression(unittest.TestCase):
         self.f = self.root / "V1/可编辑工程"
         self.f.mkdir(parents=True)
 
+    def test_film_diagnostics(self):
+        import io
+        import video_works
+
+        diagnostic = '✗ clip "entry-home-message" at 1.6s: undefined opacity'
+        for payload, expected in [
+            (json.dumps({"lines": ["private", diagnostic]}).encode(), True),
+            (b"private", False),
+            (b'{"lines":null}', False),
+        ]:
+            error = subprocess.CalledProcessError(1, ["node"], output=payload)
+            with (
+                patch.object(subprocess, "check_output", side_effect=error),
+                patch("sys.stderr", new_callable=io.StringIO) as log,
+            ):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    video_works.kernel("look")
+                self.assertEqual(diagnostic in log.getvalue(), expected)
+                self.assertNotIn("private", log.getvalue())
+
     def test_intents(self):
         cases = json.loads((HERE / "intents.json").read_text(encoding="utf8"))
         for expected, requests in cases.items():

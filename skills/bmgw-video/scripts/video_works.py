@@ -1,3 +1,4 @@
+import sys
 import hashlib
 import json
 import math
@@ -54,4 +55,21 @@ RUNTIME = ROOT / "studio-video"
 
 
 def kernel(*args):
-    return subprocess.check_output(["node", ENGINE, *args], timeout=7200)
+    try:
+        return subprocess.check_output(["node", ENGINE, *args], timeout=7200)
+    except subprocess.CalledProcessError as exc:
+        # OpenFilm emits structured diagnostics to stdout, not stderr.
+        try:
+            result = json.loads(exc.output or b"{}")
+        except (ValueError, TypeError):
+            result = {}
+        lines = result.get("lines") if isinstance(result, dict) else None
+        if isinstance(lines, list):
+            failures = [s for s in lines if isinstance(s, str) and s.startswith("✗")]
+            for line in failures[:5]:
+                print(
+                    "OpenFilm",
+                    "".join(c for c in line[:600] if c.isprintable()),
+                    file=sys.stderr,
+                )
+        raise

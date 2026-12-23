@@ -13,6 +13,11 @@ def bins(env):
     return [env, env / "Scripts", env / "Library/bin"] if WIN else [env / "bin"]
 
 
+# First-use voice installation runs in a new shell after install.sh exits.
+if os.environ.get("HTTPS_PROXY") and not os.environ.get("https_proxy"):
+    os.environ["https_proxy"] = os.environ["HTTPS_PROXY"]
+os.environ.setdefault("MAMBA_REMOTE_MAX_RETRIES", "5")
+
 os.environ.update(
     PYTHONUTF8="1",
     BMGW_HOME=str(ROOT),
