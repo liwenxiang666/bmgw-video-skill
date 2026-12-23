@@ -38,3 +38,12 @@ import voice_profiles
 preset = voice_profiles.profile({"id": "z2", "version": 1})
 key = preset.pop("sha")
 assert key == voice_profiles.digest(preset)
+
+from loudness import measurement
+
+assert (
+    measurement('prefix\n{ "input_i":"-12.4", "input_tp":"-2.0"}\nsize=1KiB {end}')[
+        "input_tp"
+    ]
+    == "-2.0"
+)

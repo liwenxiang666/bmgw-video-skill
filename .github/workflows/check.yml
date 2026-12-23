@@ -11,7 +11,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - if: runner.os != 'Windows'
@@ -19,6 +19,7 @@ jobs:
       - if: runner.os == 'Windows'
         run: ./install.ps1
       - name: Render synthetic films
+        if: github.event_name == 'push'
         shell: bash
         run: |
           py="$HOME/.bmgw-video/base/bin/python"

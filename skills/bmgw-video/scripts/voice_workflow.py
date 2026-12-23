@@ -4,6 +4,7 @@ from runtime import ROOT, python
 
 import itertools
 import json
+from loudness import measurement
 import math
 import re
 import shutil
@@ -396,7 +397,7 @@ def measure(file):
         "-",
     ]
     log = subprocess.run(cmd, capture_output=True, text=True, check=True).stderr
-    info = json.loads(log[log.rindex("{") :])
+    info = measurement(log)
     return {"lufs": float(info["input_i"]), "peak": float(info["input_tp"])}
 
 

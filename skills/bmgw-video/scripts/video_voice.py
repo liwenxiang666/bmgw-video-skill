@@ -1,6 +1,7 @@
 """Offline narration. Paragraphs are performance units, independent of caption cues."""
 
 import json
+from loudness import measurement
 import math
 import re
 import sys
@@ -28,7 +29,7 @@ def match_loudness(src, dst):
         text=True,
         check=True,
     )
-    info = json.loads(proc.stderr[proc.stderr.rindex("{") :])
+    info = measurement(proc.stderr)
     level, peak = float(info["input_i"]), float(info["input_tp"])
     if not math.isfinite(level + peak):
         raise ValueError("音轨过短或无有效响度，合并相邻意群后重试")
