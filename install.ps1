@@ -1,6 +1,13 @@
 $ErrorActionPreference='Stop'
 if ([Environment]::OSVersion.Version.Build -lt 22000 -or $env:PROCESSOR_ARCHITECTURE -ne 'AMD64') {throw 'Requires Windows 11 x64'}
 if (!$env:BMGW_HOME) {$env:BMGW_HOME="$HOME\.bmgw-video"}
+$skills=Join-Path $HOME '.agents/skills'
+try {
+ New-Item -Force -ItemType Directory -Path $skills | Out-Null
+ $probe=Join-Path $skills ([IO.Path]::GetRandomFileName())
+ New-Item -ItemType File -Path $probe | Out-Null
+ Remove-Item -LiteralPath $probe
+} catch {throw 'Cannot write ~/.agents/skills. Run install.ps1 from a writable terminal as your current user.'}
 $d=$env:BMGW_HOME
 $env:PYTHONUTF8='1'
 New-Item -Force -ItemType Directory -Path $d | Out-Null

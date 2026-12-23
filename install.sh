@@ -11,6 +11,15 @@ case "$(uname -sm)" in
 esac
 export BMGW_HOME="${BMGW_HOME:-$HOME/.bmgw-video}" PYTHONUTF8=1
 d="$BMGW_HOME"
+skills="$HOME/.agents/skills"
+if ! mkdir -p "$skills" || ! probe=$(mktemp "$skills/.bmgw-write-XXXXXXXX"); then
+  echo '无法写入 ~/.agents/skills。请在当前用户的可写终端从仓库根目录运行 bash install.sh，勿使用 sudo。' >&2
+  exit 1
+fi
+rm -f "$probe"
+# Respect existing proxy settings for libcurl and conda package downloads.
+if [ -n "${HTTPS_PROXY:-}" ] && [ -z "${https_proxy:-}" ]; then export https_proxy="$HTTPS_PROXY"; fi
+export MAMBA_REMOTE_MAX_RETRIES="${MAMBA_REMOTE_MAX_RETRIES:-5}"
 mkdir -p "$d"
 df -h "$d"
 if [ ! -x "$d/micromamba" ]; then

@@ -16,6 +16,8 @@
 
 安装前会检查系统。需要联网、curl 和支持 Chromium 的桌面系统，Linux 建议安装 fonts-noto-cjk。脚本按平台校验 micromamba，安装 Python、Node、FFmpeg、Poppler、OpenFilm、Chromium 并试渲染。网络中断后可重跑。依赖默认在 ~/.bmgw-video，技能在 ~/.agents/skills/bmgw-video。确认安装成功后重新打开 Codex 会话，在用户主目录的「宝妈港湾视频剪辑」打开项目可优先匹配关键词。其他目录也可使用，未触发时显式写 `$bmgw-video`。
 
+若 Codex 会话对 `~/.agents/skills` 只读，请在普通用户终端从仓库根目录运行上表命令。只复制到临时目录无法验证全局触发。装好后请新开会话测试，确认实际读取了安装目录中的 SKILL.md。
+
 ## 直接说需求
 
 - “根据当前目录的操作录屏和手册做一条教学视频，手机竖屏，姓名和号码脱敏。”
