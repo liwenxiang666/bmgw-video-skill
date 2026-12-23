@@ -1,0 +1,6 @@
+interface:
+  display_name: "宝妈港湾视频剪辑"
+  short_description: "制作宝妈来客教学视频、产品与功能宣传片，支持批量、续做及改稿"
+  default_prompt: "用 $bmgw-video 根据本地素材制作视频。"
+policy:
+  allow_implicit_invocation: true

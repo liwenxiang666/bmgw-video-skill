@@ -1,0 +1,42 @@
+{
+  "version": 2,
+  "sources": {
+    "effects": "https://github.com/gongnyang/awesome-ai-motion",
+    "audio": "https://github.com/Vincentwei1021/video-shotcraft/blob/main/references/sfx-sourcing.md",
+    "freesound": "https://freesound.org/",
+    "mixkit": "https://mixkit.co/free-sound-effects/",
+    "park": "https://github.com/zinan92/park-studio/tree/4f4aa50b0d5985ac31396a20acf24bfd55d95b06/src/park_studio/bundled_catalog/catalog",
+    "motion": "https://github.com/guanmo-ai/awesome-ai-motion/blob/main/browse/product.md",
+    "craft": "https://github.com/Vincentwei1021/video-shotcraft/blob/main/README_CN.md",
+    "scalar": "https://www.sublightagency.com/work/digital-platform-launch-animation",
+    "wayfly": "https://ntmm.site/work/wayfly-saas-ad",
+    "parcel": "https://www.orenkraft.com/work/smart-parcel",
+    "litra": "https://x.com/xserart/status/2107149734100062383",
+    "quancard": "https://x.com/luoleiorg/status/2107481547242873319",
+    "shillz": "https://x.com/colecornelll/status/2105751866051047465"
+  },
+  "sound": [
+    {"id":"scanner","title":"扫光与扫描","summary":"短扫频、渐强，配合材质反射。可参考或本地合成，复用前核对原许可。","url":"https://freesound.org/people/RescopicSound/sounds/750444/"},
+    {"id":"snap","title":"卡片落位","summary":"短暂吸附、清脆瞬态、低频收束，检查音效能否商用。","url":"https://mixkit.co/free-sound-effects/transition/"},
+    {"id":"beat","title":"音乐节拍同步","summary":"按动作、停顿、主旋律和重音切镜，实测节拍后设计拍点。","url":"https://github.com/Vincentwei1021/video-shotcraft/blob/main/references/music-beat-sync.md"}
+  ],
+  "directions": [
+    {"name":"科技产品发布","fit":"实物与软件联动、物流、智能设备","refs":["scalar","wayfly","parcel"],"shots":["reveal","orbit","match","layers","route","type","hit"]},
+    {"name":"界面与结果","fit":"小程序、搜索、AI 助手、办公工具","refs":["litra","quancard","craft"],"shots":["input","focus","layers","push","stack","type"]},
+    {"name":"数字与节拍","fit":"经营分析、报表、产品能力组合","refs":["shillz","scalar","craft"],"shots":["type","counter","route","stack","hit"]}
+  ],
+  "recipes": {
+    "reveal":"从材质轮廓到完整主体，光线只扫过一次",
+    "orbit":"微距拉开后绕真实空间主体移动，落点停稳",
+    "match":"对齐前后主体边界，在运动中交接材质与信息",
+    "layers":"按实际页面区块切层，按阅读次序前移，再归位",
+    "focus":"目标前移，弱化次要元素，保留上下文",
+    "input":"从空框到逐字输入，每次对应真实结果",
+    "counter":"数值按原始起止变化，不把中间插值当成业务事实",
+    "route":"按实际轨迹连接节点，不构造定位或未发生的结果",
+    "type":"单个短句通过字距收拢和遮罩入场",
+    "push":"沿前景元素连续穿越，下一镜延续视线",
+    "stack":"产品卡片展开成组，最后回到一张主视觉",
+    "hit":"在动作落点标记独立音轨，避免反复强冲击"
+  }
+}

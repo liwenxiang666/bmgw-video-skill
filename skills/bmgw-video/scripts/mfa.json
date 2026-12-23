@@ -1,0 +1,9 @@
+{
+  "dictionary/mandarin_china_mfa.dict": "721ec6be83342194c4e4b6783860828f621839aeabea767dfe766c69203ee5fa",
+  "acoustic/final.mdl": "121c1256afc4c81cf927f4b789358849cfa23e8ee6518876844e5ce75fba53c9",
+  "acoustic/final.alimdl": "d99010c7785a0aff457ac842c905a0a779ab12d62b5cc168080e337f6d192337",
+  "acoustic/lda.mat": "c40ecf7cdb20e9b028171fe3c500a3519c3d1e125b402b5cccfbabf48edca787",
+  "acoustic/meta.json": "b6e09213828cd5a0f43fb0fce1dfc637a4cf7161ef3186475c46565ad4d007d6",
+  "acoustic/phones.txt": "532c7b754bf95e6a1d793b1c3d499fb7e1075416d7c404339d2ce397f5b8a329",
+  "acoustic/tree": "830540952d184bdb56fbc0afd42406765d39519c808a9c584d03ef2cc4d47d12"
+}

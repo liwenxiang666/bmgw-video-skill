@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+.openfilm/
+node_modules/
+视频作品/
+*.mp4
+*.pdf
+*.log
+.env*
+.DS_Store
+*.wav
+!**/brand/*/*/assets/*.wav

@@ -1,0 +1,58 @@
+<!doctype html><meta charset="utf-8">
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;color:#202124;font-family:'Noto Sans CJK SC',sans-serif}
+#paper,#stage,#hero{position:absolute;inset:0}
+#paper{background:radial-gradient(ellipse 88% 31% at 47% 68%,#f1e2e5,transparent),#faf9f7}
+#copy{position:absolute;left:87px;top:220px;line-height:1.16;font-size:145px;letter-spacing:3px;font-weight:900}
+#copy div{overflow:hidden;padding-bottom:11px}
+span{display:block}
+#copy div+div{font-weight:500}
+#cut{height:5px;width:99px;position:absolute;background:#e81770;left:96px;top:166px;transform-origin:left}
+#machine{width:1077px;height:977px;position:absolute;left:-205px;top:682px;transform-origin:center;filter:drop-shadow(24px 43px 48px #50303d28)}
+#machine div{width:100%;height:100%;border-radius:112px;background:url(assets/instrument.png) 50% 46% / 125% auto;clip-path:inset(0 round 112px)}
+#phone{position:absolute;width:383px;height:785px;left:615px;top:850px;border-radius:60px;padding:7px;background:linear-gradient(104deg,#45414c,#edebef 19%,#615e65 49%,#ece8eb 86%,#343039);box-shadow:0 1px 0 #848190,-4px 0 0 2px #1b1b22,-22px 34px 32px #341f3340}
+#glass{width:100%;height:100%;border:10px solid #090f18;border-radius:54px;position:relative;overflow:hidden;background:url(assets/hero-phone.png) center/cover}
+#glass:before{content:"";position:absolute;top:10px;left:50%;transform:translateX(-50%);height:19px;width:83px;border-radius:22px;background:#05090d}
+#glass:after,#machine div:after{content:"";position:absolute;inset:0;background:linear-gradient(109deg,transparent 36%,#ffffff38 48%,#ffffff00 56%) var(--s) 50% / 370% 100% no-repeat}
+canvas{position:absolute;inset:0}
+@media(orientation:landscape){#copy{top:375px;font-size:114px}#cut{top:325px}#hero{left:1070px;top:-580px;transform-origin:0 0;zoom:.87}canvas{display:none}}
+@media(aspect-ratio:1/1){#copy{left:70px;top:105px;font-size:108px}#cut{left:75px;top:68px}
+#hero{left:255px;top:5px;zoom:.66;transform-origin:top left}canvas{display:none}}
+</style>
+<div id="stage"><div id="paper"></div><div id="hero"><div id="machine"><div></div></div><div id="phone"><div id="glass"></div></div></div><div id="cut"></div><div id="copy"><div><span>{{subject}}</span></div><div><span>{{action}}</span></div></div></div><div id="ribbon" style="position:absolute;left:0;top:0;width:100%;height:30px;background:linear-gradient(#c71358,#eb176e 65%,#ff98c4);transform-origin:0 0"></div><canvas width="1080" height="1920"></canvas>
+<script>
+const q=x=>document.querySelector(x),L=(x,a,b)=>Math.min(1,Math.max(0,(x-a)/(b-a))),S=(x,a,b)=>{let z=L(x,a,b);return z*z*(3-2*z)},E=(x,a,b)=>1-(1-L(x,a,b))**4
+function point(t){
+ let p=S(t,0,.825),u=S(t,.825,1.6)
+ return [979+35*Math.sin(Math.PI*p)-21*p-886*u,960-440*p+1140*u+227*Math.sin(Math.PI*u)]
+}
+// Measure once after the product-specific layout is applied, including desktop.
+const wide=innerWidth>innerHeight
+const travel=wide ? innerWidth-q('#hero').offsetLeft-q('#machine').offsetLeft+160
+                  : -q('#machine').offsetWidth-Math.max(0,q('#machine').offsetLeft)-70
+const phoneTravel=Math.max(0,innerWidth-q('#hero').offsetLeft-q('#phone').offsetLeft)+150
+function frame(t){
+ const reveal=S(t,1.833333333,2.266666667)
+ // Give the fully revealed title 15 extra frames. Ease in and out of the slower drift.
+ const d=Math.max(0,Math.min(.84,t-.98)),a=Math.min(d,.1),b=Math.max(0,d-.74)
+ t-=.5*(a*a/.2+Math.max(0,d-.1)-b*b/.2)/.74
+
+ let enter=E(t,0,.78),p=E(t,.05,.90),exit=reveal
+ const edge=innerHeight+120-(innerHeight+290)*exit
+ q('#stage').style.clipPath='polygon(0 0,100% 0,100% '+(edge-96)+'px,0 '+edge+'px)'
+ q('#ribbon').style.transform='translateY('+(edge-1)+'px) skewY(-5.08deg) scaleY('+Math.sin(Math.PI*exit)+')'
+ q('canvas').style.opacity=1-S(t,1.26,1.34)
+ q('#hero').style.transform='translateY('+(-160*exit)+'px) scale('+(1+.037*(t-.77)+.042*exit)+')'
+ q('#hero').style.setProperty('--s',(120-159*S(t,.61,1.34))+'%')
+ q('#hero').style.opacity=S(t,0,.17)
+ q('#machine').style.transform='translate('+(travel*(1-enter))+'px,'+(58*(1-enter))+'px) rotate('+(-5+6*(1-enter))+'deg)'
+ q('#phone').style.transform='perspective(1800px) translate('+(phoneTravel*(1-p))+'px,'+(194*(1-p))+'px) rotateY('+(-10-30*(1-p))+'deg) rotateZ(5deg)'
+ q('#copy').style.transform='translateY('+(-170*exit)+'px)'
+ q('#cut').style.transform='scaleX('+enter*(1-exit)+')'
+ document.querySelectorAll('span').forEach((el,i)=>{let a=E(t,.045+.094*i,.74+i*.11);el.style.transform='translateY('+105*(1-a)+'%)';el.style.opacity=a})
+ let c=q('canvas').getContext('2d');c.clearRect(0,0,1080,1920);c.fillStyle='#e81770'
+ for(let i=26;i>=0;i--){let [x,y]=point(t-i*.0025);c.beginPath();c.arc(x,y,10.5*(1-i/27),0,Math.PI*2);c.globalAlpha=i?.15*(1-i/27):1;c.fill()}
+}
+window.film={frame,duration:2.266666667,ready:Promise.all([document.fonts.load('900 145px "Noto Sans CJK SC"','{{subject}}'),document.fonts.load('500 145px "Noto Sans CJK SC"','{{action}}'),...['instrument','hero-phone'].map(f=>{let a=new Image();a.src='assets/'+f+'.png';return a.decode()})])}
+</script>

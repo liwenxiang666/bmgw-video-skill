@@ -1,0 +1,122 @@
+<!doctype html><meta charset="utf-8"><style>
+@media (max-height:1080px){body #scale,body #pulse{top:1016px}body #scale{height:64px}body .part{font-size:30px}body #walker{top:948px;width:64px;height:70px}}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;color:#f8f9fb;font-family:"Noto Sans CJK SC",sans-serif;font-weight:600;background:transparent}
+main{position:absolute;inset:0;background:transparent}
+
+nav{position:absolute;inset:0;color:#fafafa}
+#scale{position:absolute;top:1836px;inset-inline:0;height:84px;overflow:hidden;background:#040406;isolation:isolate}
+#fill{position:absolute;inset:0;background:#c80857;transform-origin:left;box-shadow:inset -3px 0 0 #ff6198}
+.part{position:absolute;inset-block:0;display:grid;place-items:center;color:#fff;font-size:36px;font-weight:650;letter-spacing:1px}
+.part+.part:before{content:'';position:absolute;left:-1.5px;top:0;width:3px;height:100%;background:#fafafa}
+#walker{position:absolute;top:1750px;width:80px;height:88px;image-rendering:pixelated;filter:drop-shadow(0 1px 2px #431c445c);transform:translateX(-50%);overflow:visible}
+#pulse{position:absolute;top:1836px;transform:translate(-50%,-50%);height:3px;width:118px;border-radius:50%;background:radial-gradient(ellipse,#fff,#ff7da9 25%,#ff61a000 75%);box-shadow:0 0 15px #f6297077}
+</style>
+<main>
+<nav><div id="scale"></div><i id="pulse"></i><canvas id="walker" width="40" height="44"></canvas>
+</nav></main>
+<script src="config.js"></script><script>
+const info=window.lesson,q=x=>document.querySelector(x),sat=x=>Math.min(1,Math.max(0,x)),smooth=z=>sat(z)**2*(3-2*sat(z))
+const steps=info.steps,T=steps[0].start,F=steps.at(-1).end,X=s=>info.w*sat((s-T)/(F-T))
+const tm=s=>[Math.floor(Math.round(s)/60),Math.round(s)%60].map(x=>String(x).padStart(2,'0')).join(':')
+const mix=(a,b,u)=>a+(b-a)*u
+q('#scale').innerHTML='<div id="fill"></div>'+steps.map(v=>'<div class="part" style="left:'+X(v.start)+'px;width:'+(X(v.end)-X(v.start))+'px"><span></span></div>').join('')
+document.querySelectorAll('.part span').forEach((e,i)=>e.textContent=steps[i].label)
+// One stride is 21 stage pixels. During contact the planted shoe stays in world space.
+// Original pixel sprite in strict right profile. 12 hand-keyed poses, 2 frames per pose.
+function walk(x,time){
+ const e=q('#walker'),c=e.getContext('2d'),phase=Math.floor(time*15+1e-5)%12,i=phase%6
+ e.style.left=x+'px';c.clearRect(0,0,40,44)
+ if(info.person==='custom'){c.drawImage(sprite,phase*40,0,40,44,0,0,40,44);return}
+ const palette={k:'#34162e',a:'#542541',b:'#7e3c52',c:'#aa5863',d:'#f49786',h:'#ffcfaa',e:'#ffe4be',m:'#da1456',p:'#ff6b99',s:'#ffacbc',l:'#ffdae0',w:'#fffaf5',v:'#a13564',g:'#bc7791',n:'#53364e'}
+ function r(s,x,y,w=1,h=1){c.fillStyle=palette[s];c.fillRect(x,y,w,h)}
+ function stamp(x,y,lines){lines.forEach((row,j)=>[...row].forEach((v,k)=>{if(v!=='.')r(v,k+x,y+j)}))}
+ function line(s,x,y,X,Y,w){let m=Math.max(Math.abs(x-X),Math.abs(y-Y),1);for(let j=0;j<=m;j++)r(s,Math.round(x+(X-x)*j/m)-Math.floor(w/2),Math.round(y+(Y-y)*j/m)-Math.floor(w/2),w,w)}
+ const up=[0,1,2,1,0,-1][i],base=30+up
+ const legKeys=[[5,34,9,39],[4,35,6,39],[2,36,2,39],[1,35,-1,39],[0,34,-5,39],[-2,33,-8,38],[-3,33,-9,36],[-2,34,-8,35],[1,35,-5,36],[4,34,-2,37],[6,33,3,37],[6,33,7,38]]
+ if(info.person==="neutral"){
+   const foot=3*Math.sin(phase*Math.PI/6)
+   for(const f of [-foot,foot]){line('k',19,30,19+f,40,4);r('k',18+f,39,6,2)}
+   r('v',13,17+up,13,15);r('w',15,18+up,9,12);r('m',19,20+up,2,6)
+   line('k',16,20+up,15-foot,28+up,3)
+   r('k',12,3+up,16,13);r('h',16,7+up,13,10);r('k',12,5+up,18,4);r('k',25,10+up,2,3);return
+ }
+ function leg(j,front){
+ let [k,h,z,y]=legKeys[j];k+=20;z+=20
+ for(let [a,b,w] of [['k','k',6],[front?'p':'v',front?'s':'g',4]]){
+ line(a,20,base,k,h,w);line(b,k,h,z,y,w)}
+ r(front?'l':'s',k-1,h-1,3,2)
+ stamp(z-3,y-1,front?['.kmmmlk..','kwllllwk.','kwwwwwwwk','kpppppppk','.kkkkkkk.']:['.kvvvvk..','kgsssslk.','kgllslllk','kvvvvvvvk','.kkkkkkk.'])
+ }
+ leg((phase+6)%12,false)
+ // far hand holds a narrow clipboard close to the chest
+ let ax=24+[1,1,0,0,1,1][i],ay=21+up
+ line('v',23,24+up,29,29+up,5);line('s',23,24+up,29,29+up,3)
+ stamp(ax,ay,['..kmk..','kkkkkk.','kwwwwk.','kmwpmk.','kpwmwk.','kwmmwk.','kwwwwk.','kwsswk.','kwwddkk','kkkhhhk','...kkk.'])
+ leg(phase,true)
+ const y=2+up
+ stamp(13,y+16,[
+ '....kaahhk.....',
+ '...kmhhhmkk....',
+ '..ksplhmwwk....',
+ '..kslpmwlwlk...',
+ '.kpllwmlwwlk...',
+ '.ksllmmllwlk...',
+ '.ksllmllllsk...',
+ '.kpllmllllsk...',
+ '.ksllmllllpk...',
+ '.kmmmpppppmk...',
+ '.kslllplllsk...',
+ 'kpslllplllssk..',
+ 'kpslllplllssk..',
+ 'kmppppmmmppmk..',
+ '.kkkkkkkkkkk...'])
+ const [dx,dy]=[[-7,6],[-6,7],[-4,8],[0,9],[5,8],[9,6],[10,4],[8,5],[6,7],[2,9],[-2,9],[-5,8]][phase]
+ const sx=17,sy=23+up,bx=sx+dx,by=sy+dy
+ line('k',sx,sy,bx,by,6);line('d',sx,sy,bx,by,4);line('s',sx,sy,Math.round(sx+.59*dx),Math.round(sy+.59*dy),5)
+ r('l',sx-1,sy-2,3,4);r('h',bx-2,by-1,4,3);r('e',bx,by-1,2)
+ // low ponytail, tied below ear level
+ stamp(3,14+[1,0,0,0,-1,-1][i],[
+ '........kkk..','.....kkkppkk.','...kkbbmpmmk.','..kbccbbmak..','..kbbbaakk...','.kbbbaak.....','kabbbaak.....','kkaaaak......','..kkkk.......'])
+ stamp(10,y,[
+ '.......kkkkkkkk.......',
+ '....kkkbbbbbbbakk.....',
+ '...kbbcccccccbbbak....',
+ '..kbbccddddcccccbbk...',
+ '.kbbccbbbcbbbbcccbbk..',
+ '.kbccbbbbaabbbbcbbbak.',
+ 'kabbbaaaabbbaaabbbbak.',
+ 'kabbbaaabbbaabbahbbak.',
+ 'kabbbaaabbaabbahhhbak.',
+ 'kaaabbaaaaabhaheehhkk.',
+ 'kaaaabaaaakheeeekehk..',
+ 'kaaaaaaahhkeeeekkkhk..',
+ '.kaaaaahdhkeeeekwehk..',
+ '.kaaaaahhhkeeeekkhehk.',
+ '..kaaaakhdheesskkeehk.',
+ '...kaaaapkeeeesshehk..',
+ '....kaaakwheeeeeeakk..',
+ '.....kkkaahheeeehk....',
+ '........kkdhhhhkk.....',
+ '..........kkkkk.......'])
+ if((Math.floor(time*15)%48)===18){r('h',25,y+11,3,4);r('k',25,y+13,3)}
+}
+function curve(p){let l=0,r=1; for(let i=0;i<15;i++){let t=(l+r)*.5;if(1.26*t-.78*t*t+.52*t*t*t<p)l=t;else r=t}return smooth(l)}
+const sprite=new Image();if(info.person==='custom')sprite.src='assets/walk.png'
+window.film={ready:Promise.all([sprite.src?sprite.decode():null,document.fonts.load('600 41px "Noto Sans CJK SC"','设备绑定'),document.fonts.load('500 34px "Noto Sans CJK SC"','增次'),document.fonts.ready]),frame(t){
+ const i=Math.max(0,steps.findLastIndex(s=>s.start<=t+1e-6)),s=steps[i],delta=Math.max(0,t-s.start),out=smooth((t-F)/.26)
+ document.querySelectorAll('.part').forEach((e,j)=>e.className='part '+(j<i?'past':j===i?'now':''))
+ const x=X(t)
+ q('#fill').style.transform='scaleX('+x/info.w+')'
+ const pos=x+38*Math.max(0,1-x/115)**2-32*Math.max(0,1-(info.w-x)/100)**2
+ const hidden=info.cards.some(([a,b])=>a<=t&&t<b)||t<T||t>=F
+ document.querySelector('main').hidden=hidden
+ if(hidden){q('#touchMotion').style.display=q('#checkline').style.display='none';return}
+ walk(pos,t-T)
+ const occlusion=info.taps.reduce((m,[when,x,y])=>Math.max(m,
+   y+180>q('#walker').offsetTop && Math.abs(x+43-pos)<106 ? smooth((.63-Math.abs(t-when))/.28) : 0),0)
+ q('#walker').style.opacity=1-.75*occlusion
+ q('nav').style.opacity=smooth((t-T+.08)/.24)*(1-out)
+ q('#pulse').style.left=x+'px';q('#pulse').style.opacity=.38+.62*(1-smooth(delta/.36))
+ guide(t)
+}}
+</script><script src="gestures.js"></script>

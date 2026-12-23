@@ -1,0 +1,34 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=1080, height=1920">
+<style>
+*{box-sizing:border-box}body{margin:0;background:transparent;overflow:hidden}
+#view{position:absolute;inset:0;overflow:hidden;background:#666}
+#form{position:absolute;left:0;top:0;width:1080px;height:2400px;transform-origin:0 0}
+img{position:absolute;inset:0;width:100%;height:100%}
+#erase{position:absolute;left:120px;top:1172px;height:67px;width:290px;background:#fff}
+#focus{position:absolute;left:103px;top:1154px;width:874px;height:103px;border-radius:12px;box-shadow:0 0 0 3px #8462e2b0,0 0 0 10px #9162ef0e}
+#caret{position:absolute;top:1183px;width:3px;height:47px;background:#7653d4;border-radius:1.5px}
+</style></head><body>
+<div id="view">
+ <div id="form">
+  <img src="assets/filled.png" alt="输入内容">
+  <div id="erase"></div><img id="empty" src="assets/blank.png" alt="输入设备信息">
+  <div id="focus"></div><div id="caret"></div>
+ </div>
+</div>
+<script src="config.js"></script><script>
+const el=id=>document.getElementById(id),smooth=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x))
+const {edges,ticks}=window.lesson.input
+window.film={duration:3,ready:Promise.all([...document.images].map(i=>i.decode())),frame(t){
+ const frame=Math.round(t*30),n=ticks.filter(v=>frame>=v).length
+ const ease=(a,b)=>smooth((frame-a)/(b-a))
+ const pan=ease(66,89),settle=1-ease(0,7),s=1.05+.237037*pan+.018*settle
+ const cx=540-137.284*pan,cy=722-367.883*pan+12*settle
+ el('form').style.transform='translate('+(cx-540*s)+'px,'+(cy-1200*s)+'px) scale('+s+')'
+ el('empty').style.opacity=n===0?1:0
+ el('erase').style.left=edges[n]+'px'
+ el('erase').style.display=n===ticks.length?'none':'block'
+ el('caret').style.left=edges[n]+3+'px'
+ el('caret').style.opacity=ease(5,8)*(1-ease(55,59))
+ el('focus').style.opacity=ease(1,7)*(1-ease(56,64))
+}}
+</script></body></html>

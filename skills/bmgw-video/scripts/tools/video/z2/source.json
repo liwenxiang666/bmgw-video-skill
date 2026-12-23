@@ -1,0 +1,14 @@
+{
+  "model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+  "revision": "5ecdb67327fd37bb2e042aab12ff7391903235d3",
+  "seed": 172811,
+  "options": {
+    "temperature": 0.78,
+    "subtalker_temperature": 0.8,
+    "top_k": 40,
+    "top_p": 0.95,
+    "max_new_tokens": 385,
+    "repetition_penalty": 1.05,
+    "non_streaming_mode": true
+  }
+}

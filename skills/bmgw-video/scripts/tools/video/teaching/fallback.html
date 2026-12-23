@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;overflow:hidden}</style>
+<canvas></canvas><script src="../config.js"></script><script>
+const tail=TAIL,{w,h,project,logo,tagline}=window.lesson,cv=document.querySelector('canvas')
+cv.width=w;cv.height=h
+const ctx=cv.getContext('2d'),im=new Image(),shape=document.createElement('canvas')
+shape.width=w;shape.height=h
+const art=shape.getContext('2d'),points=[]
+if(logo) im.src='../assets/logo.png'
+const ready=Promise.all([document.fonts.load('700 140px "Noto Sans CJK SC"',project),logo?im.decode():null]).then(()=>{
+ const s=w*(h>w?.16:.129),x=w*.14+(logo?s*1.22:0),y=h/2
+ art.fillStyle=tail?'#fff':'#202124'
+ art.textBaseline='middle'
+ art.font='700 '+Math.min(s*.72,(w*.86-x)/Array.from(project).length)+'px "Noto Sans CJK SC"'
+ art.fillText(project,x,y-(tagline?s*.15:0),w*.86-x)
+ if(logo){
+  art.fillStyle='#fff';art.beginPath();art.arc(w*.14+s/2,y,s*.5,0,2*Math.PI);art.fill()
+  art.drawImage(im,w*.14,y-s*.5,s,s)
+ }
+ if(tagline){
+  art.font='400 '+s*.19+'px "Noto Sans CJK SC"';art.fillStyle=tail?'#ccc':'#616369'
+  art.fillText(tagline,x,y+s*.37,w*.86-x)
+ }
+ const pixels=art.getImageData(0,0,w,h).data
+ for(let j=0;j<h;j+=4)for(let i=0;i<w;i+=4){
+  const k=(j*w+i)*4
+  if(pixels[k+3]>140)points.push([i,j,'rgb('+pixels.slice(k,k+3).join(',')+')'])
+ }
+})
+function ease(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+window.film={ready,frame(t){
+ ctx.globalAlpha=1;ctx.fillStyle=tail?'#030304':'#faf9f7';ctx.fillRect(0,0,w,h)
+ const lock=ease((t-(tail?.74:1.55))/.38)
+ ctx.globalAlpha=lock;ctx.drawImage(shape,0,0)
+ ctx.globalAlpha=(1-lock)*ease(t/.27)
+ if(lock<1)points.forEach(([x,y,c],i)=>{
+  const k=1-ease((t-(tail?0:.34)-x/w*.44)/(tail?.5:1.08)),a=i*2.39996+t*2
+  const r=k*w*(.08+.23*Math.sin(i*257))*ease(t/.52)
+  ctx.fillStyle=i%14?c:'#df1264'
+  ctx.fillRect(x+r*Math.cos(a),y+r*Math.sin(a),3,3)
+ })
+}}
+</script>

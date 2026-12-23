@@ -1,0 +1,37 @@
+name: Local film
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04, macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - if: runner.os != 'Windows'
+        run: bash install.sh
+      - if: runner.os == 'Windows'
+        run: ./install.ps1
+      - name: Render synthetic films
+        shell: bash
+        run: |
+          py="$HOME/.bmgw-video/base/bin/python"
+          if [[ "$RUNNER_OS" == "Windows" ]]; then py="$HOME/.bmgw-video/base/python.exe"; fi
+          "$py" -X utf8 tests/check.py
+          "$py" -X utf8 tests/render.py
+          "$py" -X utf8 tests/render.py wide
+          "$py" -X utf8 tests/advert.py
+      - name: Test full voice dependencies
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          py="$HOME/.bmgw-video/base/bin/python"
+          if [[ "$RUNNER_OS" == "Windows" ]]; then py="$HOME/.bmgw-video/base/python.exe"; fi
+          "$py" -X utf8 skills/bmgw-video/scripts/setup_runtime.py voice
+          "$py" -X utf8 tests/voice.py
