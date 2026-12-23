@@ -11,10 +11,10 @@
 | 首发目标 | 安装命令 |
 |---|---|
 | Windows 11 x64，PowerShell | `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1` |
-| Ubuntu 22.04 / 24.04 x64 | `bash install.sh` |
+| Ubuntu 22.04 / 24.04 或 Deepin 25 x64 | `bash install.sh` |
 | macOS 14+，Apple 芯片原生终端 | `bash install.sh` |
 
-安装前会检查系统。需要联网、curl 和支持 Chromium 的桌面系统，Ubuntu 建议安装 fonts-noto-cjk。脚本按平台校验 micromamba，安装 Python、Node、FFmpeg、Poppler、OpenFilm、Chromium 并试渲染。网络中断后可重跑。依赖默认在 ~/.bmgw-video，技能在 ~/.agents/skills/bmgw-video。确认安装成功后重新打开 Codex 会话，在用户主目录的「宝妈港湾视频剪辑」打开项目可优先匹配关键词。其他目录也可使用，未触发时显式写 `$bmgw-video`。
+安装前会检查系统。需要联网、curl 和支持 Chromium 的桌面系统，Linux 建议安装 fonts-noto-cjk。脚本按平台校验 micromamba，安装 Python、Node、FFmpeg、Poppler、OpenFilm、Chromium 并试渲染。网络中断后可重跑。依赖默认在 ~/.bmgw-video，技能在 ~/.agents/skills/bmgw-video。确认安装成功后重新打开 Codex 会话，在用户主目录的「宝妈港湾视频剪辑」打开项目可优先匹配关键词。其他目录也可使用，未触发时显式写 `$bmgw-video`。
 
 ## 直接说需求
 

@@ -5,7 +5,7 @@ import math
 import subprocess
 import sys
 
-VERSION = "0.1.0-rc.4"
+VERSION = "0.1.0-rc.5"
 # Syntax, required arguments, maximum arguments (None for timestamps).
 COMMANDS = {
     "route": ("需求", 1, 1),
