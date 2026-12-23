@@ -14,3 +14,16 @@ r = voice_workflow.render(
     Path.cwd() / "test.wav",
 )
 assert r["duration"] > 3
+
+# Use the actual delivery gate after synthesis, including the source receipt.
+import voice_profiles
+import json
+
+receipt = json.loads(Path(r["record"]).read_text())
+voice_profiles.check_single_take(receipt, {"at": 5.8})
+voice_profiles.active(
+    Path.cwd(),
+    [{"clips": [{"src": "test.wav", "at": 5.8}]}],
+    {"id": "z2", "version": 1},
+    True,
+)

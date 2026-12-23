@@ -32,3 +32,9 @@ with tempfile.TemporaryDirectory() as d:
                 raise AssertionError(title)
     finally:
         os.chdir(old)
+
+import voice_profiles
+
+preset = voice_profiles.profile({"id": "z2", "version": 1})
+key = preset.pop("sha")
+assert key == voice_profiles.digest(preset)

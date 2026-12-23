@@ -38,6 +38,12 @@ def create(req):
     teach = kind == "教学演示"
     r = dict(narration=teach, captions=teach)
     r.update(req.get("requirements", {}))
+    import voice_profiles
+
+    if voice_profiles.skip(req["brief"], r["narration"]):
+        r["narration"] = False
+    if r["narration"]:
+        r["voice"] = {"id": "z2", "version": 1}
     paths = [Path(x).resolve(strict=True) for x in req["assets"]]
     check(paths and all(p.is_file() for p in paths), "请补充素材")
     check(

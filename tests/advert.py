@@ -106,5 +106,6 @@ video.save(
     ),
 )
 video.main(["deliver", str(root), str(root / "qa.json")])
+assert video.main(["verify", str(root)])["outputs"][0]["audio"]
 video.main(["revise", str(root), "改稿测试"])
 assert (root / "V2/可编辑工程/film.html").exists()

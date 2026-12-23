@@ -211,6 +211,7 @@ def profile(spec):
         result.update(
             stats=read(REF / "stats.json"),
         )
+        result["sha"] = digest(result)
     return result
 
 
