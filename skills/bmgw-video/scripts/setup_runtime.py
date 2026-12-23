@@ -11,7 +11,7 @@ Q = ROOT / "studio-film-qwen"
 
 
 def run(*cmd, **kw):
-    subprocess.run(cmd, check=True, **kw)
+    subprocess.run(cmd, check=True, stdout=sys.stderr, **kw)
 
 
 def sha(file):
@@ -61,7 +61,66 @@ def cfg(name):
     return json.loads((HERE / name).read_text())
 
 
-def voice():
+def libraries(venv):
+    pip(
+        venv,
+        "transformers==4.57.3",
+        "accelerate==1.12.0",
+        "numpy<2.3",
+        "librosa",
+        "sox",
+        "onnxruntime",
+        "einops",
+        "soundfile",
+    )
+    pip(venv, "--no-deps", "qwen-tts==0.1.1")
+
+
+def voice(retry=False):
+    from acceleration import hardware, packages, read
+    from filelock import FileLock
+
+    base_voice()
+    if not retry and read().get("status") == "disabled":
+        return
+    for wheel in packages(hardware()):
+        with FileLock(str(ROOT / "gpu-install.lock"), timeout=7200):
+            venv = Q / ("gpu-" + wheel)
+            ready = venv / "ready"
+            failed = ROOT / ("failed-" + wheel)
+            if (
+                not retry
+                and failed.exists()
+                and failed.read_text() == sha(Path(__file__))
+            ):
+                continue
+            if (
+                ready.exists()
+                and ready.read_text() == sha(Path(__file__))
+                and python(venv).exists()
+            ):
+                continue
+            try:
+                if shutil.disk_usage(ROOT).free < 16 * 1024**3:
+                    raise RuntimeError("GPU 环境需预留 16 GiB")
+                env(venv, "python=3.12", "pip")
+                pip(
+                    venv,
+                    "torch==2.8.0",
+                    "torchaudio==2.8.0",
+                    "--index-url",
+                    "https://download.pytorch.org/whl/" + wheel,
+                )
+                libraries(venv)
+                run(python(venv), "-c", "from qwen_tts import Qwen3TTSModel")
+                ready.write_text(sha(Path(__file__)))
+                failed.unlink(missing_ok=True)
+            except (OSError, RuntimeError, subprocess.SubprocessError) as e:
+                failed.write_text(sha(Path(__file__)))
+                print("保留 CPU 环境，GPU 安装未完成", str(e)[-240:], file=sys.stderr)
+
+
+def base_voice():
     from filelock import FileLock
 
     with FileLock(str(ROOT / "voice.lock"), timeout=7200):
@@ -69,7 +128,12 @@ def voice():
         key = sha(Path(__file__)) + sha(HERE / "models.json") + sha(HERE / "mfa.json")
         if (
             flag.exists()
-            and flag.read_text() == key
+            and flag.read_text()
+            in (
+                key,
+                "83bcbf8bc7088f12832eceda2259d5f6fc61e300e0c3cd55fe4058306e51cec8"
+                + key[64:],
+            )
             and all(
                 p.exists()
                 for p in [
@@ -98,18 +162,7 @@ def voice():
                 else ["--index-url", "https://download.pytorch.org/whl/cpu"]
             ),
         )
-        pip(
-            Q / "env",
-            "transformers==4.57.3",
-            "accelerate==1.12.0",
-            "numpy<2.3",
-            "librosa",
-            "sox",
-            "onnxruntime",
-            "einops",
-            "soundfile",
-        )
-        pip(Q / "env", "--no-deps", "qwen-tts==0.1.1")
+        libraries(Q / "env")
         env(
             AC / "local",
             "python=3.11",
@@ -178,7 +231,7 @@ def doctor():
         shutil.copytree(HERE / "tools/video/teaching/brand/vertical/intro", dst)
         if not json.loads(kernel("look", dst, "1.2", "2.8"))["ok"]:
             raise RuntimeError("WebGL2")
-        kernel("render", dst, dst / "movie.mp4")
+        performance = json.loads(kernel("render", dst, dst / "movie.mp4"))
         run(
             "ffmpeg",
             "-v",
@@ -190,11 +243,15 @@ def doctor():
             "null",
             "-",
         )
+    import acceleration
+
     return dict(
+        acceleration=acceleration.diagnose(),
         system=platform.platform(),
         runtime=str(ROOT),
         voice=(ROOT / "voice-ready").exists(),
         render=True,
+        performance=performance,
     )
 
 

@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 
 import voice_profiles as vp
+import acceleration as accel
 from video_voice import match_loudness, needs_review, spoken_text, transcribe
 
 HERE = Path(__file__).resolve().parent
@@ -73,7 +74,13 @@ def synthesize(jobs):
     missing = {vp.digest(j): j for j in jobs if not rendered(j)}
     if not missing:
         return
-    worker = python(vp.QWEN / "env")
+    runtime = next(iter(missing.values())).get("acceleration", {}).get("runtime", "env")
+    worker = accel.interpreter(runtime)
+    if any(
+        j.get("acceleration", {}).get("runtime", "env") != runtime
+        for j in missing.values()
+    ):
+        raise ValueError("不能混用推理环境")
     if any(
         j["revision"] != vp.SOURCE["revision"] or j["model"] != vp.SOURCE["model"]
         for j in missing.values()
@@ -335,13 +342,15 @@ def voice_request(role, text, attempt):
     return job
 
 
-def resolve(role, lines, *, condensed=False):
+def resolve(role, lines, *, condensed=False, config=None):
     if len(lines) != 1:
         raise ValueError("只允许一次合成完整旁白")
     original = text = lines[0]["text"]
     attempts = []
-    for n in range(1 if condensed else 3):
+    for n in range(1 if condensed or config else 3):
         job = voice_request(role, text, n)
+        if config:
+            job["acceleration"] = config
         folder = take(role, job)
         rec = checked(folder)
         cached = bool(rec)
@@ -359,6 +368,14 @@ def resolve(role, lines, *, condensed=False):
             heard=rec["transcripts"],
         )
         attempts.append(attempt)
+        if config and (
+            rec["coverage"] != 1
+            or rec["run"]["request"] != job
+            or rec["issue"]
+            or break_detected(rec)
+            or drift(role["stats"], rec["stats"])
+        ):
+            raise ValueError("加速结果质检未通过")
         if break_detected(rec):
             attempt["issue"] = "词内长间隔与音素边界异常"
             text = (
@@ -621,8 +638,8 @@ def extend_silence(samples, rows, waits):
     return samples, shifted, changes
 
 
-def assemble(role, lines, file, waits=(), *, condensed=False):
-    takes, attempts = resolve(role, lines, condensed=condensed)
+def _assemble(role, lines, file, waits=(), *, condensed=False, config=None):
+    takes, attempts = resolve(role, lines, condensed=condensed, config=config)
     ((folder, rec),) = takes
     (line,) = lines
     samples, rows, cuts = trim_quiet(pcm(folder / "voice.wav"), rec["syllables"])
@@ -644,6 +661,8 @@ def assemble(role, lines, file, waits=(), *, condensed=False):
     src = file.with_name("combined.wav")
     save_pcm(src, samples)
     readings, alerts = continuity(samples, rows)
+    if alerts and config:
+        raise ValueError("加速后声音连续性异常")
     segment = dict(
         **line,
         start=round(rows[0]["start"], 4),
@@ -670,10 +689,48 @@ def assemble(role, lines, file, waits=(), *, condensed=False):
     )
 
 
+def assemble(role, lines, file, waits=(), *, condensed=False):
+    if len(lines) != 1:
+        raise ValueError("只允许一次合成完整旁白")
+    with accel.lock():
+        profile = {}
+        if role["id"] == "z2":
+            base = voice_request(role, lines[0]["text"], 0)
+            previous = checked(take(role, base))
+            if (
+                not previous
+                or previous["issue"]
+                or previous.get("run", {}).get("request") != base
+            ):
+                profile = accel.select()
+            if profile.get("status") == "approved":
+                cfg = dict(profile["candidate"], fingerprint=profile["fingerprint"])
+                try:
+                    return _assemble(
+                        role, lines, file, waits, condensed=condensed, config=cfg
+                    )
+                except (
+                    ArithmeticError,
+                    RuntimeError,
+                    ValueError,
+                    subprocess.SubprocessError,
+                    OSError,
+                ) as error:
+                    file.unlink(missing_ok=True)
+                    # Never resume a partial take or retry a failed accelerator on this run.
+                    profile = accel.save(
+                        dict(profile, status="failed", reason=str(error)[-300:])
+                    )
+        result = _assemble(role, lines, file, waits, condensed=condensed)
+        if profile.get("status") in ("pending", "failed"):
+            result["acceleration"] = profile
+        return result
+
+
 def render(opts, dest, preview=False):
     start = time.monotonic()
     spec = vp.plan(opts)
-    if spec.get("skip"):
+    if spec and spec.get("skip"):
         return {"skipped": True}
     if not spec:
         raise ValueError("请指定角色或教学演示类型")
@@ -719,6 +776,10 @@ def render(opts, dest, preview=False):
             elapsedSeconds=round(time.monotonic() - start, 3),
             exact=exact,
         )
+        rec = result["segments"][0].get("run", {})
+        result["performance"] = {
+            k: rec.get(k) for k in ("device", "threads", "load", "inference", "seconds")
+        }
         if not preview:
             vp.register_take(result)
         timing.write_text(srt(result["timeline"]))
@@ -747,6 +808,8 @@ def render(opts, dest, preview=False):
                 "cached",
                 "exact",
                 "elapsedSeconds",
+                "acceleration",
+                "performance",
                 "token",
             )
             if k in result

@@ -1,6 +1,6 @@
 """Local, versioned production. Paths in work metadata are always relative."""
 
-import json, re, shutil, sys, subprocess, os
+import json, re, shutil, sys, subprocess, os, time
 from pathlib import Path
 from runtime import ROOT
 import video_delivery as vd, tutorial, promo
@@ -233,10 +233,45 @@ def run(root, op, args):
     if op in ("sample", "produce"):
         master = vd.narration_source(w, None, f)
         times = sorted(set(times + list(map(float, args))))
+        policy = dict(
+            moments=times,
+            requirements=w["requirements"],
+            voice=master,
+            tools=[
+                digest(x)
+                for x in (
+                    ENGINE,
+                    ENGINE.with_name("render-policy.mjs"),
+                    Path(__file__),
+                    Path(vd.__file__),
+                    Path(__file__).with_name("package-lock.json"),
+                )
+            ],
+        )
+        if (
+            q.is_file()
+            and movie.is_file()
+            and w["stage"] == ("等待短样确认" if sample else "逐镜复核")
+        ):
+            prior = load(q)
+            if prior.get("policy") == policy and prior.get("files") == source:
+                if sample:
+                    check(
+                        digest(v / "短样.mp4")
+                        == w["promoSample"]["sha256"]
+                        == digest(movie),
+                        "短样已变化",
+                    )
+                else:
+                    vd.validate(w, f, prior)
+                return dict(w, reused=True)
+        start = time.monotonic()
         preview = look("look", f, *times)
         tmp = f / ".render.mp4"
         tmp.unlink(missing_ok=True)
-        kernel("render", f, tmp)
+        ready = time.monotonic()
+        rendered = json.loads(kernel("render", f, tmp))
+        done = time.monotonic()
         subprocess.run(
             ["ffmpeg", "-v", "error", "-xerror", "-i", tmp, "-f", "null", "-"],
             check=True,
@@ -307,6 +342,12 @@ def run(root, op, args):
             == {k: x for k, x in source.items() if k != "movie.mp4"},
             "渲染时工程发生改变",
         )
+        info["policy"] = policy
+        info["performance"] = dict(
+            previewSeconds=round(ready - start, 3),
+            render=rendered,
+            validationSeconds=round(time.monotonic() - done, 3),
+        )
         save(q, info)
         w.pop("missing", None)
         if sample:
@@ -362,6 +403,14 @@ def run(root, op, args):
 
 def main(args):
     op, *args = args
+    if op.startswith("accel-"):
+        import acceleration
+
+        if op in ("accel-calibrate", "accel-batch"):
+            from setup_runtime import voice
+
+            voice(retry=op == "accel-calibrate")
+        return acceleration.command([op, *args])
     if op == "route":
         return route(args[0])
     if op == "doctor":

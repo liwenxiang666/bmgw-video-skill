@@ -1,10 +1,10 @@
 {
   "tutorial.py": "242c41e7184ac9c5ba0e9e9237e4cc8b35c00ca9b6af31186d7b7ad29dbab16b",
-  "video_delivery.py": "e44680d409bcdaa5944072c1afb4a99cabf2293252dc6726b2c87aa0a29e2bd6",
+  "video_delivery.py": "5ba22761fc09d0fa3ad7dce3a2a837e23f71adc516eff0e34e067e91c2b903b7",
   "promo.py": "2225004e17b94faa2ac48de548051f604b6218835406e01047a109d1ee1e8563",
   "voice_profiles.py": "a025a534e216c228ff42ba7948fd538a4400741d997434228f05614dd0df68dc",
-  "voice_workflow.py": "3bd1a3784acd94bb177bbed39b2ec28e579337cede57b3f4bc5c929035082b2b",
-  "tools/video/DIRECT.md": "ab52320c5af9b5db24b7098a97b13f192ec24bdae569af845f8a42f6586dd9f3",
+  "voice_workflow.py": "3b7907fec2838fb6db97b1200b99c3fd007609d6c7dfb9979d709b973bef0246",
+  "tools/video/DIRECT.md": "bbafcdca73cd023f773a457bb122873075468272cb5afa8ec05ff19f9230c6ae",
   "tools/video/teaching/README.md": "4a599b6986075889ffd8216d6b18d5597ee8af4766854ff4920b5c2d28da9fb8",
   "tools/video/promo/README.md": "1ebcad5a849c2d995c5a0cb13125bd3e373f9475c926cb9f8e895b6a465f7f3c"
 }

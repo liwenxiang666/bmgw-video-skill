@@ -22,3 +22,12 @@ video.py voice W 稿.json voice.wav 首次自动准备模型，稿为 {"text":"�
 
 ## 验收与交付
 video.py produce W 关键秒数... 覆盖每镜头及交接，随后 video.py verify W。检查 F/.openfilm/cache/look 预检图和成片图，抽查动态段、文字、模拟动作、隐私、音画同步、音量与音色，修正后重新生成。模拟操作提供 F/comparison.jpg 和时间说明。复核 JSON 放 F 之外，字段 approved=true、narration 布尔、picture、sound、captions 填实际结论，exceptions 填未核实项，有模拟加 simulations。宣传加 promoReview、silentReview、mixReview 和 cover 对象（time 为功能与产品定格秒）。用 video.py deliver W 复核.json。逐项返回本地 MP4、封面、可编辑工程与复核记录，标明限制。不自动对外发布。
+
+## 本机配音加速
+
+首次需要新合成 Z2 时自动校准。保持原模型、FP32、SDPA、角色、采样参数和整稿单轨。用同一短稿测试原版和候选，先测可用 GPU，再比较 CPU 线程。校准不使用客户素材。首次可能需数分钟或更久，避免同时跑其他重负载任务。
+
+- 查看 `video.py accel-info` 的 current、fingerprint、progress 和 issues。进度按已生成步数估算，模型加载和后处理另计。仅当当前硬件和指纹一致时采纳记录。
+- 返回 pending 时提供 original.path 与 sample.path 的本地音频、耗时和复听提示。请用户对比音色、语速、停顿和杂音。用户明确认可后才执行 `video.py accel-confirm TOKEN`，使用这次校准的 token，禁止代为确认。未确认时照常用原版制作。持久配置仅对当前机器及当前安装生效。
+- 用户拒绝或希望只用原版时执行 `video.py accel-reset`。更换设备、修复运行环境或准备重测时可用 `video.py accel-calibrate`。遇到校准失败、无明显提速或加速合成未通过质检时保留原版，仍须整篇复听。
+- 同批多稿先运行 `video.py accel-batch 讲稿数组.json`，输入如 `[{"text":"第一条整稿。"},{"text":"第二条整稿。"}]`。每条稿件独立设种子、整篇合成，复用模型加载。随后分别执行正常配音与验收，不能把缓存干声直接交付。

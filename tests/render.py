@@ -69,3 +69,6 @@ for name in ["hero-phone", "instrument"]:
 <iframe id="end" at="7.8" src="teaching/end/film.html#t=0,3.2"></iframe></section></body></html>""")
 video.main(["produce", str(root), "6.3", "9.9"])
 print(video.main(["verify", str(root)])["outputs"])
+
+assert video.main(["produce", str(root), "6.3", "9.9"])["reused"]
+assert video.main(["verify", str(root)])["performance"]["render"]["seconds"] > 0

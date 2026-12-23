@@ -6,12 +6,16 @@ import sys, hashlib
 src = Path(sys.argv[1]) / "design-studio"
 dst = Path(__file__).resolve().parents[1] / "skills/bmgw-video/scripts"
 changed = []
+for shared in ["acceleration.py", "voice_synth.py", "loudness.py"]:
+    if (src / shared).read_bytes() != (dst / shared).read_bytes():
+        changed.append(shared)
 for p in [
     "teaching/brand",
     "teaching/parts",
     "promo/motion.js",
     "promo/catalog.json",
     "z2/stats.json",
+    "render-policy.mjs",
 ]:
     path = Path("tools/video") / p
 

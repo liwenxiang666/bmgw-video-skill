@@ -9,7 +9,7 @@ jobs:
       matrix:
         os: [ubuntu-22.04, ubuntu-24.04, macos-15, windows-2025]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v6
         with:
@@ -25,6 +25,8 @@ jobs:
           py="$HOME/.bmgw-video/base/bin/python"
           if [[ "$RUNNER_OS" == "Windows" ]]; then py="$HOME/.bmgw-video/base/python.exe"; fi
           "$py" -X utf8 tests/check.py
+          "$py" -X utf8 tests/acceleration_test.py
+          "$py" -X utf8 -c "import sys, subprocess; sys.path.insert(0, 'skills/bmgw-video/scripts'); import runtime; subprocess.run(['node', 'tests/render-policy.mjs'],check=True)"
           "$py" -X utf8 tests/render.py
           "$py" -X utf8 tests/render.py wide
           "$py" -X utf8 tests/advert.py
@@ -35,4 +37,7 @@ jobs:
           py="$HOME/.bmgw-video/base/bin/python"
           if [[ "$RUNNER_OS" == "Windows" ]]; then py="$HOME/.bmgw-video/base/python.exe"; fi
           "$py" -X utf8 skills/bmgw-video/scripts/setup_runtime.py voice
+          export STUDIO_VOICE_STORE="$PWD/test-voice"
+          "$py" -X utf8 skills/bmgw-video/scripts/video.py accel-reset
+          "$py" -X utf8 tests/voice_policy.py
           "$py" -X utf8 tests/voice.py

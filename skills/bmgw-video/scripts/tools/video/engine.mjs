@@ -22,7 +22,11 @@ if (op === 'add') {
   const result = await look([folder, ...process.argv.slice(4)], { offline: true, full: op === 'full' })
   console.log(JSON.stringify(result))
   if (!result.ok) process.exitCode = 1
+} else if(op==='hardware'){
+  const {inspect}=await import('./render-policy.mjs')
+  console.log(JSON.stringify(await inspect(home)))
 } else if (op === 'render') {
   const { render } = await import(lib + 'render.mjs')
-  console.log((await render([folder], { out, fps: Number(process.env.STUDIO_FILM_FPS || 25), workers: Number(process.env.STUDIO_FILM_WORKERS || 2), offline: true })).lines)
+  const {deliver}=await import('./render-policy.mjs')
+  console.log(JSON.stringify(await deliver(render,home,folder,out)))
 }
