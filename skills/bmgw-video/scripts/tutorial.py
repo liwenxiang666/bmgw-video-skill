@@ -254,6 +254,21 @@ def validate(data):
     check(data["person"] in ("neutral", "therapist", "custom"), "无效人物")
 
 
+def title_assets(data):
+    device = data.get("device", "desktop" if data.get("desktop") else "both")
+    names = {
+        "phone": ["hero-phone"],
+        "instrument": ["instrument"],
+        "desktop": ["instrument"],
+        "both": ["instrument", "hero-phone"],
+    }
+    check(
+        device in names and (not data.get("desktop") or device == "desktop"),
+        "片名 device 应为 phone、instrument、desktop 或 both，不能与 desktop 冲突",
+    )
+    return names[device]
+
+
 def build(folder, spec):
     dst = folder / "teaching"
     check(not dst.exists(), "请先归档上一版 teaching，避免覆盖修改")
@@ -279,8 +294,17 @@ def build(folder, spec):
     for field in ["subject", "action"]:
         check(0 < len(data[field]) <= 24, "请填写简短的两行片名")
         title = title.replace("{{" + field + "}}", html.escape(data[field]))
-    if data.get("desktop"):
-        title = title.replace("['instrument','hero-phone']", "['instrument']").replace(
+    assets = title_assets(data)
+    title = title.replace("['instrument','hero-phone']", json.dumps(assets))
+    if data.get("device") == "phone":
+        title = title.replace("url(assets/instrument.png)", "none").replace(
+            "</style>",
+            """#machine{display:none}#phone{left:315px;top:750px;width:450px;height:920px}
+@media(orientation:landscape){#hero{left:1070px;top:0;zoom:1}#phone{left:180px;top:100px;width:430px;height:880px}}
+</style>""",
+        )
+    elif assets == ["instrument"]:
+        title = title.replace("url(assets/hero-phone.png)", "none").replace(
             "</style>",
             """#phone{display:none}#glass{background:none}
 #machine{left:-162px;top:835px;width:1220px;height:772px}
@@ -418,9 +442,7 @@ def check_tracks(work, folder, data):
     )
     if data.get("input"):
         component("entry.html")
-    for name in (
-        ["instrument", "hero-phone"] if not data.get("desktop") else ["instrument"]
-    ):
+    for name in title_assets(data):
         check(
             (folder / "teaching/assets" / (name + ".png")).is_file(),
             "片名缺少真实产品画面 " + name,
@@ -567,15 +589,6 @@ def preflight(work, folder, review=None):
                 review.get("simulations") and (folder / "comparison.jpg").is_file(),
                 "请提交模拟时间和 comparison.jpg 对照",
             )
-
-
-if __name__ == "__main__":
-    import sys
-
-    if sys.argv[2] == "--captions":
-        write_captions(Path(sys.argv[1]))
-    else:
-        build(Path(sys.argv[1]), json.loads(Path(sys.argv[2]).read_text()))
 
 
 def dark_intervals(movie, first, last):
@@ -870,3 +883,27 @@ def cut_time(seconds):
     """Place a picture edit safely between 30 fps samples, even after ms rounding."""
     frame = round(seconds * 30)
     return max(0, round((frame - 0.25) / 30, 6))
+
+
+def command(args):
+    import commands
+
+    help_text = "tutorial.py 工程目录 (spec.json | --captions)"
+    if args in (["--help"], ["-h"]):
+        print(help_text)
+        return
+    if args == ["--version"]:
+        print(commands.VERSION)
+        return
+    if len(args) != 2:
+        raise commands.Usage(help_text)
+    if args[1] == "--captions":
+        write_captions(Path(args[0]))
+    else:
+        build(Path(args[0]), json.loads(Path(args[1]).read_text(encoding="utf8")))
+
+
+if __name__ == "__main__":
+    import sys, commands
+
+    sys.exit(commands.execute(command, sys.argv[1:]))

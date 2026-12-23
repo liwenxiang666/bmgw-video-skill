@@ -331,7 +331,7 @@ def register_take(row):
     write(take_record(row), {"sha": row["sha"], "policy": NARRATION_POLICY})
 
 
-def validate_origin(row):
+def validate_origin(row, proof=None):
     lines = row.get("script", [])
     if len(lines) != 1:
         raise ValueError("旁白必须是整篇一次合成的录音")
@@ -343,7 +343,7 @@ def validate_origin(row):
     part = segments[0]
     run = part["run"]
     request_id = digest(run["request"])
-    folder = STORE / "raw" / request_id
+    folder = proof if proof is not None else STORE / "raw" / request_id
 
     def words(text):
         return re.sub(r"[^一-鿿a-zA-Z0-9]", "", text.replace("诶艾", "AI"))
@@ -360,15 +360,47 @@ def validate_origin(row):
         raise ValueError("整篇配音的原始干声或合成记录不一致")
 
 
-def check_single_take(row, clip):
+def proof_path(project, row):
+    return project / "旁白凭据" / digest(row)
+
+
+def archive_take(project, wav):
+    """Keep a verified copy independent of the installation. Never import into STORE."""
+    from tempfile import TemporaryDirectory
+
+    row = read(wav.with_suffix(".voice.json"))
+    if sha(wav) != row["sha"] or row.get("preview") or row.get("engine") != "qwen":
+        raise ValueError("旁白与合成记录不符")
+    target = proof_path(project, row)
+    if not target.exists():
+        check_single_take(row, {})
+        run = row["segments"][0]["run"]
+        raw = STORE / "raw" / digest(run["request"])
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=target.parent) as tmp:
+            folder = Path(tmp) / "proof"
+            folder.mkdir()
+            for name in ("dry.wav", "run.json"):
+                copyfile(raw / name, folder / name)
+            copyfile(take_record(row), folder / "master.json")
+            write(folder / "receipt.json", {"receipt": digest(row)})
+            check_single_take(row, {}, folder)
+            folder.rename(target)
+    check_single_take(row, {}, target)
+    return digest(row)
+
+
+def check_single_take(row, clip, proof=None):
     if (
         clip.get("time") not in (None, [], [0], [0, None])
         or clip.get("reverse")
         or clip.get("speed", 1) != 1
     ):
         raise ValueError("整篇旁白只能以原速完整使用，不能切片、变速或倒放")
-    validate_origin(row)
-    record = take_record(row)
+    validate_origin(row, proof)
+    if proof is not None and read(proof / "receipt.json") != {"receipt": digest(row)}:
+        raise ValueError("随片旁白凭据与本稿不一致")
+    record = take_record(row) if proof is None else proof / "master.json"
     if (
         row.get("policy") != NARRATION_POLICY
         or not record.is_file()
@@ -415,7 +447,12 @@ def active(folder, tracks, wanted, has_voice, *, verified=None, master=None):
                 or row["sha"] != sha(wav)
             ):
                 raise ValueError("试听、未确认或被更改的语音不能交付")
-            check_single_take(row, clip)
+            proof = (
+                proof_path(folder.parent.parent, row)
+                if folder.name == "可编辑工程"
+                else None
+            )
+            check_single_take(row, clip, proof if proof and proof.exists() else None)
             if master is not None:
                 master.update(
                     file=wav.relative_to(folder.resolve()).as_posix(),

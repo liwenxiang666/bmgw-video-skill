@@ -216,19 +216,26 @@ def prepare(folder, brand=None):
     shutil.copyfile(KIT / "motion.js", target)
 
 
-if __name__ == "__main__":
-    import argparse
-    import sys
+def command(argv):
+    import argparse, commands
 
-    if sys.argv[1:2] in (["sync"], ["search"], ["check"]):
-        op = sys.argv[1]
-        cli = argparse.ArgumentParser(prog="promo.py " + op)
+    class Parser(argparse.ArgumentParser):
+        def error(self, message):
+            raise commands.Usage(message)
+
+    if argv == ["--version"]:
+        print(commands.VERSION)
+        return
+
+    if argv[:1] in (["sync"], ["search"], ["check"]):
+        op = argv[0]
+        cli = Parser(prog="promo.py " + op)
         if op == "sync":
-            cli.parse_args(sys.argv[2:])
+            cli.parse_args(argv[1:])
             result = research.sync()
         elif op == "check":
             cli.add_argument("folder", type=Path)
-            folder = cli.parse_args(sys.argv[2:]).folder
+            folder = cli.parse_args(argv[1:]).folder
             spec = lib.load(folder / "promo.json")
             lib.check(isinstance(spec, dict), "宣传分镜应为对象")
             check_project(folder, spec, spec.get("version", 2))
@@ -239,7 +246,7 @@ if __name__ == "__main__":
             cli.add_argument("--limit", type=int, choices=range(1, 31), default=6)
             cli.add_argument("--offline", metavar="REASON", type=lib.text)
             cli.add_argument("--output", type=Path)
-            args = cli.parse_args(sys.argv[2:])
+            args = cli.parse_args(argv[1:])
             result = research.search(
                 args.queries, args.category, args.offline, args.limit
             )
@@ -249,10 +256,18 @@ if __name__ == "__main__":
                     "请保存到 promo-research.json",
                 )
                 research.write(args.output, result)
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-        sys.exit(0)
-    parser = argparse.ArgumentParser(description=__doc__)
+        return result
+    parser = Parser(
+        description=__doc__,
+        epilog="另有 search、sync、check 子命令，分别用 --help 查询",
+    )
     parser.add_argument("folder", type=Path)
     parser.add_argument("--baoma", choices=("vertical", "wide"))
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     prepare(args.folder, args.baoma)
+
+
+if __name__ == "__main__":
+    import sys, commands
+
+    sys.exit(commands.execute(command, sys.argv[1:]))

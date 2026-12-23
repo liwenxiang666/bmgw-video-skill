@@ -30,6 +30,8 @@ subprocess.run(
     check=True,
 )
 wide = "wide" in sys.argv
+device = "desktop" if wide else "phone"
+asset = "instrument" if wide else "hero-phone"
 w, h = (1920, 1080) if wide else (1080, 1920)
 v = "横版教学" if wide else "竖版教程"
 root = video.create(
@@ -49,6 +51,7 @@ tutorial.build(
     dict(
         project="宝妈来客",
         subject="色彩演示",
+        device=device,
         action="选择蓝色",
         aspect="16:9" if wide else "9:16",
         steps=[dict(label="选择", start=5.667, end=7.8)],
@@ -56,8 +59,7 @@ tutorial.build(
         taps=[[6.6, 180, 180]],
     ),
 )
-for name in ["hero-phone", "instrument"]:
-    shutil.copyfile(im, f / "teaching/assets" / f"{name}.png")
+shutil.copyfile(im, f / "teaching/assets" / f"{asset}.png")
 (
     f / "film.html"
 ).write_text(f"""<!doctype html><html><head><meta name="viewport" content="width={w}, height={h}"></head><body>
@@ -65,10 +67,38 @@ for name in ["hero-phone", "instrument"]:
 <section><iframe id="guide" src="teaching/timeline.html#t=0,7.8"></iframe></section>
 <section><iframe id="start" at="0" src="teaching/intro/film.html#t=0,3.4"></iframe>
 <iframe id="title" at="3.4" src="teaching/title.html#t=0,2.267"></iframe>
-<img id="picture" at="5.667" src="teaching/assets/instrument.png#t=0,2.133">
+<img id="picture" at="5.667" src="teaching/assets/{asset}.png#t=0,2.133">
 <iframe id="end" at="7.8" src="teaching/end/film.html#t=0,3.2"></iframe></section></body></html>""")
 video.main(["produce", str(root), "6.3", "9.9"])
 print(video.main(["verify", str(root)])["outputs"])
 
 assert video.main(["produce", str(root), "6.3", "9.9"])["reused"]
 assert video.main(["verify", str(root)])["performance"]["render"]["seconds"] > 0
+
+review = root / "review.json"
+video.save(
+    review,
+    dict(approved=True, narration=False, picture="test", sound="test", captions="test"),
+)
+video.main(["deliver", str(root), str(review)])
+video.main(["verify", str(root)])
+for name in ("封面.jpg", "复核.json", "验收记录.json", root.name + ".mp4"):
+    item = root / "V1" / name
+    data = item.read_bytes()
+    for op in ("resume", "verify"):
+        item.unlink()
+        try:
+            video.main([op, str(root)])
+        except video.work_files.IncompleteDelivery:
+            pass
+        else:
+            raise AssertionError((name, op))
+        item.write_bytes(data + b"changed")
+        try:
+            video.main([op, str(root)])
+        except video.work_files.IncompleteDelivery:
+            pass
+        else:
+            raise AssertionError((name, op, "changed"))
+        item.write_bytes(data)
+assert video.main(["resume", str(root)])["stage"] == "已交付"

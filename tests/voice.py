@@ -27,3 +27,27 @@ voice_profiles.active(
     {"id": "z2", "version": 1},
     True,
 )
+
+# A fresh machine must be able to validate an archived take, including its dry WAV.
+from unittest.mock import patch
+import tempfile, shutil
+
+with tempfile.TemporaryDirectory() as d:
+    project = Path(d) / "source"
+    edit = project / "V1/可编辑工程"
+    edit.mkdir(parents=True)
+    for name in ("test.wav", "test.voice.json"):
+        shutil.copyfile(name, edit / name)
+    voice_profiles.archive_take(project, edit / "test.wav")
+    moved = Path(d) / "destination"
+    shutil.copytree(project, moved)
+    with patch.object(voice_profiles, "STORE", Path(d) / "empty"):
+        assert (
+            voice_profiles.active(
+                moved / "V1/可编辑工程",
+                [{"clips": [{"src": "test.wav", "at": 5.8}]}],
+                {"id": "z2", "version": 1},
+                True,
+            )["id"]
+            == "z2"
+        )

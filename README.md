@@ -27,9 +27,19 @@
 
 输出在当前工作目录下的 **视频作品/片名/V1/**，包括 MP4、封面、可编辑工程、复核和验收记录。请保留整个作品目录便于改稿。多条作品各自独立，改稿递增版本。脚本在本机处理素材，模型准备好后可离线渲染和配音。Codex 本身的联网与数据处理由使用者的客户端和组织设置决定。只使用可信的本地工程。可选检索只用通用词。
 
+## 续改与换机
+
+从 0.1.0-rc.4 起，带 Z2 旁白的作品把整稿干声和校验记录放在片名目录下的 `旁白凭据` 中。请保护好这些本地文件。给观众只需发送 MP4。
+
+1. 旧版已交付的工程在原电脑升级后，先运行 `video.py portable 作品目录` 补齐当前版本的凭据。原干声或凭据已经丢失时需恢复备份。此命令不改历史成片。
+2. 整个片名目录原样复制到新电脑，包含素材、各版本、旁白凭据和宣传短样。安装技能后用 `video.py verify 作品目录` 检查，再执行 `revise`。沿用已验证的 WAV 无需重新合成。要换稿时新电脑仍须准备本地模型。
+3. `resume` 和 `verify` 会检查最新交付的 MP4、工程、封面、复核和验收记录。旧版未保存封面与复核记录的校验值，只能检查可用性。缺失时先从备份恢复，`show` 仍可查看元数据。
+
+运行 `video.py --help` 查看命令，`--version` 查看版本。成功输出兼容原 JSON。失败时标准错误最后一行包含 `error.code` 和 `error.message`。退出码 2 表示用法或输入错误，3 表示文件缺失或交付不完整，4 表示占用或读写失败，5 表示外部工具失败，1 表示未分类异常。
+
 ## 验证与维护
 
-候选版。已用 Linux 现有运行环境和合成素材做过渲染及 Z2 测试。各系统安装情况请查看 [Actions](https://github.com/liwenxiang666/bmgw-video-skill/actions)，Windows Server 跑通也不能替代 Windows 11 实机测试。完整语音下载测试需手动触发 workflow_dispatch。未验证的平台请先试短片。
+候选版。已用 Linux 现有运行环境和合成素材做过渲染及 Z2 测试。各系统安装情况请查看 [Actions](https://github.com/liwenxiang666/bmgw-video-skill/actions)，Windows Server 跑通也不能替代 Windows 11 实机测试。普通推送运行合成素材回归。版本标签和手动触发会额外下载语音依赖并测试整稿合成与迁移。手动运行默认只测试。维护者在 main 上填写与代码一致的候选标签（如 `v0.1.0-rc.4`）时，四个环境全部通过后才打包并发布 GitHub 预发行版。未验证的平台请先试短片。
 
 - [技能入口及命令](skills/bmgw-video/SKILL.md) · [教学规范](skills/bmgw-video/scripts/tools/video/teaching/README.md) · [宣传规范](skills/bmgw-video/scripts/tools/video/promo/README.md)
 - 用安装的 Python 加 -X utf8 运行 scripts/video.py doctor 可重做自检。维护者运行 `python tests/compare.py 工作室根目录` 比对模板和上游基线，差异须单独审核并复测。不会自动写回工作室。

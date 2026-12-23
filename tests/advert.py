@@ -29,6 +29,8 @@ subprocess.run(
 root = video.create(dict(title="色板宣传", brief="产品宣传", assets=[str(im)]))
 f = root / "短样/可编辑工程"
 promo.prepare(f, "vertical")
+# A nested user file may have the same name as the renderer output.
+(f / "assets/movie.mp4").write_bytes(b"source")
 
 
 def build(sample=None):
@@ -89,6 +91,9 @@ else:
 key = w["promoSample"]["sha256"]
 video.main(["confirm", str(root), key])
 f = root / "V1/可编辑工程"
+assert (f / "assets/movie.mp4").read_bytes() == b"source" and not (
+    f / "movie.mp4"
+).exists()
 build(key)
 video.main(["produce", str(root), "1", "8", "16"])
 video.save(
@@ -109,3 +114,5 @@ video.main(["deliver", str(root), str(root / "qa.json")])
 assert video.main(["verify", str(root)])["outputs"][0]["audio"]
 video.main(["revise", str(root), "改稿测试"])
 assert (root / "V2/可编辑工程/film.html").exists()
+
+assert (root / "V2/可编辑工程/assets/movie.mp4").read_bytes() == b"source"

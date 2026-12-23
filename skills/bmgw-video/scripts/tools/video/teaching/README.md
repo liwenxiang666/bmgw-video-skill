@@ -6,7 +6,7 @@
 
 ```json
 {
- "project":"宝妈来客","aspect":"9:16","subject":"门店管理","action":"添加员工",
+ "project":"宝妈来客","aspect":"9:16","device":"phone","subject":"门店管理","action":"添加员工",
  "steps":[{"label":"进入","start":5.7,"end":12},{"label":"添加","start":12,"end":23}],
  "taps":[[9,530,700]],"lines":[[14,15,235,620,510]],"cards":[],
  "focusAreas":[[8.4,9.4,400,650,260,100],[14,15,235,545,275,85]]
@@ -16,7 +16,7 @@
 运行 `python P/tutorial.py 工程目录 spec.json`。在 film.html 使用生成的 teaching/ 下列组件，时间为成片秒数，按实测 Z2 音轨和操作重排章节。改稿沿用原 spec，若重建请在库外新目录生成后合入，保留自己改动的部分。
 
 1. intro/brand.html 0–3.4 秒，end/brand.html 在最后一步结束后 3.2 秒。宝妈来客用原字标、白底圆标与配套声效（可直接嵌套对应 film.html）。使用默认 therapist 人物。
-2. title.html 从 3.4 秒开始，持续约 2.3 秒。assets/instrument.png 与 hero-phone.png 用项目实际产品、界面替换，单设备只展示对应主体，调整 hero 布局。两行短片名完整定格后再切入实拍，禁止叠化残影。封面自动取 4.8 秒，如时间变化，在 spec 写 coverTime 并用 Look 核对全名。首帧仍是品牌动画。
+2. title.html 从 3.4 秒开始，持续约 2.3 秒。按真实主体填写 `device`。手机用 `phone`，只放 teaching/assets/hero-phone.png。仪器用 `instrument`，电脑用 `desktop`，只放 teaching/assets/instrument.png。双设备用 `both` 并提供两张图。旧工程省略 device 时沿用原双设备或 desktop 配置。两行短片名完整定格后再切入实拍，禁止叠化残影。封面自动取 4.8 秒，如时间变化，在 spec 写 coverTime 并用 Look 核对全名。首帧仍是品牌动画。
 3. timeline.html 从第 0 秒覆盖到正片结束，透明叠加在操作镜头上，字幕放最上层。steps 连续、短名常显。taps 每行为点击秒、指尖 x、y，手势固定左上。lines 每行为镜头停稳秒、再次移动秒、起点 x、y、终点 x。停稳五帧后划线，切镜前收起。仅对实际点击用手势，核对信息用线。实拍和录屏均提前约半秒缓动推进，输入时稳住，结果停留。
 4. 跨端时先说完上一步，cards 登记白卡起止秒。mobile.html、machine.html 各 2.4 秒，配置 handoff.mobile 或 machine 的 label、title、hint、size，并替换 assets/code.png、store.png 或 list.png、panel.png，按实际界面调整 relay.js 终帧与下一镜头对齐。白卡全程停旁白、字幕、小人和章节。单端省略。
 5. 采用固定悬浮字幕。所有画幅单行居中，距顶部 80%，画面直接延伸至章节条，小人在原画面上行走。禁止独立字幕区、整行底色、底部渐变或填充留白。用 本机 Z2，明确无旁白时跳过。每条检查识别、听感和同步。
@@ -33,7 +33,7 @@
 
 ## 交付前核对
 
-- 电脑单屏教程在 spec 设置 `desktop: true`，用真实录屏截帧作 instrument.png。按旁白实测时长计算各章占宽，短章容不下名称时合并相邻的同类动作或缩短名称。
+- 电脑单屏教程在 spec 设置 `"device":"desktop"`，用真实录屏截帧作 instrument.png。按旁白实测时长计算各章占宽，短章容不下名称时合并相邻的同类动作或缩短名称。
 - 在可见轨上按正常速度放入组件。片头 3.4 秒、片名 2.267 秒、操作章节与时间轴同时结束，接 3.2 秒片尾。封面选片名开始后 1.06 至 1.80 秒。修改组件时同步更新真实时序和检查用例。
 - 有字幕时只用一个 captions.vtt 轨，保留同时间同正文的 captions.srt。按真实配音保留 narration.srt。白卡中不能出现字幕、讲解、手势或划线。逐句查看成片字幕，与画面重叠的点击、弹窗、滚动和切镜需另看前后帧。按手机尺寸复核深浅底的可读性、底栏和小人避让，记录到 review.captions。
 - 查看 produce 的 teachingSamples。程序抽查片名区域深色像素、白卡中点的底部亮度、卡内音频峰值。提示只用来定位复核点，仍需看实际标题和操作、听接缝。遇到误报在 review.exceptions 写明时间和原因。

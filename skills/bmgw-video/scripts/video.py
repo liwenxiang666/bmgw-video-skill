@@ -1,8 +1,9 @@
 """Local, versioned production. Paths in work metadata are always relative."""
 
-import json, re, shutil, sys, subprocess, os, time
+import json, re, shutil, sys, subprocess, time
 from pathlib import Path
-from runtime import ROOT
+import commands, work_files
+from tempfile import TemporaryDirectory
 import video_delivery as vd, tutorial, promo
 from video_works import check, load, kernel, probe, ENGINE
 from video_delivery import digest
@@ -15,9 +16,23 @@ def save(p, obj):
 
 
 def route(text):
-    if re.search("只分析|只评审|只出方案|不要制作", text):
+    text = re.sub(r"\s+", "", text)
+    # A request to leave out subtitles/voice or keep a shot isn't a ban on making a film.
+    if re.search(
+        r"只(?:需要|需|想|做|要)?(?:分析|评审|评估|审片|出方案|讨论|看一下|给建议)"
+        r"|只(?:给我|提供|想要|需要).{0,30}(?:修改建议|修改意见|评审意见|优化建议|剪辑方案)"
+        r"|(?:不用|不要|不需要|先不|暂不|(?<!分)别)(?:实际|直接)?(?:剪[辑片]?|制作|生成|导出|动手|改动|修改|执行|渲染)(?:视频|成片|工程|文件|MP4|了|[，。！？,!.]|$)"
+        r"|^(?:请|帮我)?(?:评估|分析|评审|审片)(?!.*(?:然后|之后|再|并)(?:做|剪|生成|制作))",
+        text,
+        re.I,
+    ):
         return "分析"
-    if re.search("改稿|上一版|继续制作|重新配音", text):
+    if re.search(
+        r"改稿|上一版|上一条|继续(?:做|制作|剪|上次|编辑)|续做|重新配音|保留旧版"
+        r"|(?:修改|调整|修订|重剪|改一下|优化)(?:一下)?(?:已交付|之前|现有|《|这条|这个|第[一二三四五六七八九十0-9]+步)"
+        r"|(?:已交付|现有|之前的|这条|《[^》]+》).{0,14}(?:改成|修改|调整|重剪|改一下|换掉|替换|删掉)",
+        text,
+    ):
         return "续改"
     a = re.search("教学|教程|操作演示|操作指南|使用演示", text)
     b = re.search("宣传|广告片|推广|功能介绍", text)
@@ -25,6 +40,20 @@ def route(text):
 
 
 def create(req):
+    check(
+        isinstance(req, dict)
+        and all(
+            isinstance(req.get(k), str) and req[k].strip() for k in ("title", "brief")
+        ),
+        "请提供作品名称 title 和需求 brief",
+    )
+    check(
+        isinstance(req.get("assets"), list)
+        and all(isinstance(p, str) and p.strip() for p in req["assets"]),
+        "assets 须为素材路径数组",
+    )
+    check(isinstance(req.get("requirements", {}), dict), "requirements 须为对象")
+    check(route(req["brief"]) != "分析", "仅分析请求不创建工程")
     title = req["title"]
     check(
         0 < len(title) <= 60
@@ -67,6 +96,8 @@ def create(req):
             == (manifest, req["brief"], kind, r),
             "同名作品已有不同需求，请改稿或换名",
         )
+        if w["stage"] == "已交付":
+            work_files.delivered(root, w)
         return root
     root.mkdir(parents=True)
     try:
@@ -121,17 +152,23 @@ def run(root, op, args):
         and all(x["id"] == f"V{i}" for i, x in enumerate(w["versions"], 1)),
         "作品名称或版本目录异常",
     )
-    if op == "verify" and w["stage"] == "已交付":
-        last = w["versions"][-1]
-        folder = root / last["id"]
-        info = load(folder / "验收记录.json")
-        files = vd.inventory(folder / "可编辑工程")
-        files["movie.mp4"] = digest(folder / (root.name + ".mp4"))
-        check(
-            files == info["files"] and files["movie.mp4"] == last["sha256"],
-            "交付后工程或成片已变化",
-        )
-        return info
+    if op == "portable":
+        check(w["stage"] == "已交付", "请先完成交付")
+    if op in ("verify", "resume", "revise", "portable") and w["stage"] == "已交付":
+        info = work_files.delivered(root, w)
+        if op == "verify":
+            return info
+        if op == "portable":
+            last = w["versions"][-1]
+            if w["requirements"].get("narration") and not last.get("voiceReceipt"):
+                f = root / last["id"] / "可编辑工程"
+                receipt = work_files.archive_voice(root, w, f)
+                # Earlier release records may predate the render policy.
+                last["voiceReceipt"] = receipt
+                if not info.get("policy", {}).get("voice"):
+                    last["legacyVoice"] = vd.narration_source(w, None, f)
+                save(state, w)
+            return dict(version=last["id"], voiceReceipt=last.get("voiceReceipt"))
     teach = w["kind"] == "教学演示"
     sample = not teach and not w.get("promoSample", {}).get("confirmed")
     number = len(w["versions"]) + 1
@@ -152,11 +189,7 @@ def run(root, op, args):
             w["versions"] and w["stage"] == "已交付" and args,
             "请提供已交付作品和修改要求",
         )
-        shutil.copytree(
-            root / w["versions"][-1]["id"] / "可编辑工程",
-            f,
-            ignore=shutil.ignore_patterns(".openfilm", "movie.mp4"),
-        )
+        work_files.copy_edit(root / w["versions"][-1]["id"] / "可编辑工程", f)
         w["changes"] = args[0]
         return update("剪辑制作")
     if op == "confirm":
@@ -169,11 +202,7 @@ def run(root, op, args):
             == digest(v / "短样.mp4"),
             "短样或确认指纹不符",
         )
-        shutil.copytree(
-            f,
-            root / "V1" / "可编辑工程",
-            ignore=shutil.ignore_patterns(".openfilm", "movie.mp4"),
-        )
+        work_files.copy_edit(f, root / "V1" / "可编辑工程")
         w["promoSample"]["confirmed"] = True
         return update("剪辑制作")
     check(f.is_dir(), "请先创建作品或使用 revise")
@@ -184,14 +213,22 @@ def run(root, op, args):
         check(w["requirements"]["narration"], "本片无旁白")
         from setup_runtime import voice
 
-        voice()
-        import voice_workflow
-
         dest = f / "assets" / (args[1] if len(args) > 1 else "voice.wav")
         check(dest.resolve().parent == (f / "assets").resolve(), "旁白路径错误")
-        return voice_workflow.render(
-            dict(load(Path(args[0])), voice={"id": "z2", "version": 1}), dest
+        check(dest.suffix == ".wav", "请使用 WAV 文件名")
+        opts = dict(load(Path(args[0])), voice={"id": "z2", "version": 1})
+        check(
+            (isinstance(opts.get("text"), str) and opts["text"].strip())
+            or (isinstance(opts.get("paragraphs"), list) and opts["paragraphs"]),
+            "请提供完整讲稿 text",
         )
+        voice()
+        import voice_workflow, voice_profiles
+
+        result = voice_workflow.render(opts, dest)
+        if not result.get("skipped"):
+            voice_profiles.archive_take(root, dest)
+        return result
     check(op in ("sample", "produce", "verify", "deliver"), "未知操作")
     check(op != "sample" or sample, "仅宣传首版需做样")
     check(not sample or op in ("sample", "verify"), "请先确认短样")
@@ -367,42 +404,32 @@ def run(root, op, args):
     vd.validate(w, f, info, review)
     at = review["cover"]["time"]
     check(0 <= at < info["outputs"][0]["duration"], "封面超出时间范围")
-    subprocess.run(
-        [
-            "ffmpeg",
-            "-v",
-            "error",
-            "-y",
-            "-ss",
-            str(at),
-            "-i",
-            movie,
-            "-frames:v",
-            "1",
-            "-q:v",
-            "1",
-            v / "封面.jpg",
-        ],
-        check=True,
-    )
-    check((v / "封面.jpg").stat().st_size > 0)
-    output = v / (w["title"] + ".mp4")
-    shutil.copyfile(movie, output)
-    movie.unlink()
-    save(v / "复核.json", review)
-    w["versions"].append(
-        dict(
-            id=v.name,
-            file=output.relative_to(root).as_posix(),
-            sha256=digest(output),
-            changes=w.pop("changes", "首版"),
+    with TemporaryDirectory(dir=v) as tmp:
+        cover = Path(tmp) / "封面.jpg"
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-v",
+                "error",
+                "-y",
+                "-ss",
+                str(at),
+                "-i",
+                movie,
+                "-frames:v",
+                "1",
+                "-q:v",
+                "1",
+                cover,
+            ],
+            check=True,
         )
-    )
-    return update("已交付")
+        check(cover.stat().st_size > 0)
+        return work_files.commit_delivery(root, w, v, movie, review, cover, save)
 
 
 def main(args):
-    op, *args = args
+    op, args = commands.parse(args)
     if op.startswith("accel-"):
         import acceleration
 
@@ -419,8 +446,11 @@ def main(args):
         return doctor()
     if op == "create":
         req = load(Path(args[0]))
+        check(req, "请提供至少一个作品需求")
         return [str(create(x)) for x in (req if isinstance(req, list) else [req])]
     root = Path(args[0]).resolve()
+    if not (root / "作品信息.json").is_file():
+        raise FileNotFoundError(f"未找到作品信息 {root}")
     if op in ("show", "resume"):
         return run(root, op, args[1:])
     from filelock import FileLock
@@ -430,4 +460,4 @@ def main(args):
 
 
 if __name__ == "__main__":
-    print(json.dumps(main(sys.argv[1:]), ensure_ascii=False, indent=2))
+    sys.exit(commands.cli(main, sys.argv[1:]))
