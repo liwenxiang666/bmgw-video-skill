@@ -40,6 +40,7 @@ jobs:
           if [[ "$RUNNER_OS" == "Windows" ]]; then py="$HOME/.bmgw-video/base/python.exe"; fi
           "$py" -X utf8 tests/check.py
           "$py" -X utf8 tests/regression.py
+          "$py" -X utf8 tests/jobs.py
           "$py" -X utf8 tests/acceleration_test.py
           "$py" -X utf8 -c "import sys, subprocess; sys.path.insert(0, 'skills/bmgw-video/scripts'); import runtime; subprocess.run(['node', 'tests/render-policy.mjs'],check=True)"
           "$py" -X utf8 tests/render.py

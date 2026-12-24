@@ -12,7 +12,11 @@ case "$(uname -sm)" in
 esac
 export BMGW_HOME="${BMGW_HOME:-$HOME/.bmgw-video}" PYTHONUTF8=1
 d="$BMGW_HOME"
-if ! mkdir -p "$d" "$HOME/宝妈港湾视频剪辑" "$HOME/.agents/skills" || ! probe=$(mktemp "$HOME/.agents/skills/.bmgw-write-XXXXXXXX"); then
+if [ -n "${BMGW_LOCAL_WORK:-}" ]; then
+  case "$BMGW_LOCAL_WORK" in /*) ;; *) export BMGW_LOCAL_WORK="$launch/$BMGW_LOCAL_WORK";; esac
+  export BMGW_HOME="$BMGW_LOCAL_WORK/.bmgw-video"
+  d="$BMGW_HOME"
+elif ! mkdir -p "$d" "$HOME/宝妈港湾视频剪辑" "$HOME/.agents/skills" || ! probe=$(mktemp "$HOME/.agents/skills/.bmgw-write-XXXXXXXX"); then
   export BMGW_LOCAL_WORK="${BMGW_WORKSPACE:-$launch/宝妈港湾视频剪辑}"
   export BMGW_HOME="$BMGW_LOCAL_WORK/.bmgw-video"
   d="$BMGW_HOME"

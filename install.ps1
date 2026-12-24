@@ -2,6 +2,10 @@ $ErrorActionPreference='Stop'
 if ([Environment]::OSVersion.Version.Build -lt 22000 -or $env:PROCESSOR_ARCHITECTURE -ne 'AMD64') {throw 'Requires Windows 11 x64'}
 if (!$env:BMGW_HOME) {$env:BMGW_HOME="$HOME\.bmgw-video"}
 $skills=Join-Path $HOME '.agents/skills'
+if ($env:BMGW_LOCAL_WORK) {
+ $env:BMGW_LOCAL_WORK=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($env:BMGW_LOCAL_WORK)
+ $env:BMGW_HOME=Join-Path $env:BMGW_LOCAL_WORK '.bmgw-video'
+} else {
 try {
  New-Item -Force -ItemType Directory -Path $env:BMGW_HOME | Out-Null
  New-Item -Force -ItemType Directory -Path $skills | Out-Null
@@ -12,6 +16,7 @@ try {
  $env:BMGW_LOCAL_WORK=Join-Path $PWD 'BMGW-Video'
  $env:BMGW_HOME=Join-Path $env:BMGW_LOCAL_WORK '.bmgw-video'
  Write-Host "Using local workspace $env:BMGW_LOCAL_WORK"
+}
 }
 $d=$env:BMGW_HOME
 $env:PYTHONUTF8='1'
