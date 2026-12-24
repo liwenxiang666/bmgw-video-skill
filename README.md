@@ -4,7 +4,7 @@
 
 ## 把这句话发给 Codex
 
-> 请从 https://github.com/liwenxiang666/bmgw-video-skill 安装 bmgw-video。下载完整仓库，先检查系统与安装脚本，再从根目录运行对应的 install.sh 或 install.ps1。请完成渲染自检，告诉我剪辑目录在哪。先不下载语音模型。
+> 请从 https://github.com/liwenxiang666/bmgw-video-skill 安装 bmgw-video。下载完整仓库，先检查系统与安装脚本，再从用户当前工作目录用绝对路径运行对应的 install.sh 或 install.ps1。请完成渲染自检，告诉我剪辑目录在哪。先不下载语音模型。
 
 也可[下载 ZIP](https://github.com/liwenxiang666/bmgw-video-skill/archive/refs/heads/main.zip) 解压，在根目录打开终端。只复制 SKILL.md 会缺少渲染环境。安装到当前用户，勿以管理员身份运行。
 
@@ -16,7 +16,7 @@
 
 安装前会检查系统。需要联网、curl 和支持 Chromium 的桌面系统，Linux 建议安装 fonts-noto-cjk。脚本按平台校验 micromamba，安装 Python、Node、FFmpeg、Poppler、OpenFilm、Chromium 并试渲染。网络中断后可重跑。依赖默认在 ~/.bmgw-video，技能在 ~/.agents/skills/bmgw-video。确认安装成功后重新打开 Codex 会话，在用户主目录的「宝妈港湾视频剪辑」打开项目可优先匹配关键词。其他目录也可使用，未触发时显式写 `$bmgw-video`。
 
-若 Codex 会话对 `~/.agents/skills` 只读，请在普通用户终端从仓库根目录运行上表命令。只复制到临时目录无法验证全局触发。装好后请新开会话测试，确认实际读取了安装目录中的 SKILL.md。
+请 Codex 直接安装，无需用户操作终端。使用完整仓库，从用户当前可写工作目录以绝对路径调用安装脚本。全局只读时自动安装到当前目录的「宝妈港湾视频剪辑」（Windows 为 BMGW-Video），直接读取该目录 AGENTS.md 指向的技能，验证 doctor。告知用户打开该目录即可自然语言使用。不要将临时源码目录用作安装工作目录。局部安装只在这个目录及子目录生效。
 
 ## 直接说需求
 

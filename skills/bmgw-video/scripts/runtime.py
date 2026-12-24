@@ -1,7 +1,9 @@
 import os, sys
 from pathlib import Path
 
-ROOT = Path(os.environ.get("BMGW_HOME", Path.home() / ".bmgw-video")).resolve()
+local = Path(__file__).resolve().parents[3]
+default = local if local.name == ".bmgw-video" else Path.home() / ".bmgw-video"
+ROOT = Path(os.environ.get("BMGW_HOME", default)).resolve()
 WIN = os.name == "nt"
 
 

@@ -3,11 +3,16 @@ if ([Environment]::OSVersion.Version.Build -lt 22000 -or $env:PROCESSOR_ARCHITEC
 if (!$env:BMGW_HOME) {$env:BMGW_HOME="$HOME\.bmgw-video"}
 $skills=Join-Path $HOME '.agents/skills'
 try {
+ New-Item -Force -ItemType Directory -Path $env:BMGW_HOME | Out-Null
  New-Item -Force -ItemType Directory -Path $skills | Out-Null
  $probe=Join-Path $skills ([IO.Path]::GetRandomFileName())
  New-Item -ItemType File -Path $probe | Out-Null
  Remove-Item -LiteralPath $probe
-} catch {throw 'Cannot write ~/.agents/skills. Run install.ps1 from a writable terminal as your current user.'}
+} catch {
+ $env:BMGW_LOCAL_WORK=Join-Path $PWD 'BMGW-Video'
+ $env:BMGW_HOME=Join-Path $env:BMGW_LOCAL_WORK '.bmgw-video'
+ Write-Host "Using local workspace $env:BMGW_LOCAL_WORK"
+}
 $d=$env:BMGW_HOME
 $env:PYTHONUTF8='1'
 New-Item -Force -ItemType Directory -Path $d | Out-Null

@@ -276,7 +276,12 @@ def install():
         "--only-shell",
     )
     result = doctor()
-    target = Path.home() / ".agents/skills/bmgw-video"
+    if os.getenv("BMGW_LOCAL_WORK"):
+        work = Path(os.environ["BMGW_LOCAL_WORK"]).resolve()
+        target = ROOT / "skills/bmgw-video"
+    else:
+        work = Path.home() / "宝妈港湾视频剪辑"
+        target = Path.home() / ".agents/skills/bmgw-video"
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.resolve() != HERE.parent:
         if target.exists():
@@ -290,10 +295,21 @@ def install():
             HERE.parent, target, ignore=shutil.ignore_patterns("__pycache__")
         )
     (target / ".managed").touch()
-    work = Path.home() / "宝妈港湾视频剪辑"
     work.mkdir(exist_ok=True)
     if not (work / "AGENTS.md").exists():
-        shutil.copyfile(HERE.parent / "references/workspace.md", work / "AGENTS.md")
+        guide = (HERE.parent / "references/workspace.md").read_text(encoding="utf8")
+        if os.getenv("BMGW_LOCAL_WORK"):
+            guide = guide.replace(
+                "$bmgw-video",
+                "本目录 .bmgw-video/skills/bmgw-video/SKILL.md（先读全文，运行目录 D 为本目录 .bmgw-video）",
+            )
+        (work / "AGENTS.md").write_text(guide, encoding="utf8")
+    elif os.getenv(
+        "BMGW_LOCAL_WORK"
+    ) and ".bmgw-video/skills/bmgw-video/SKILL.md" not in (
+        work / "AGENTS.md"
+    ).read_text(encoding="utf8"):
+        raise ValueError("已有其他 AGENTS.md，保留原文件，请换空目录安装")
     print(result, target, work)
 
 
